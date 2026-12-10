@@ -1,0 +1,30 @@
+# Sensitive credentials & account pools (NEVER commit)
+**/accounts.json
+**/accounts.*.json
+!**/accounts.example.json
+.env
+.env.*
+*.pem
+*.key
+*.crt
+
+# Live wire captures & upstream dumps (may contain tokens/prompts)
+captures/
+agdump/
+dump/
+*.http
+
+# Compiled binaries & build artifacts
+antigravity-gateway/bin/
+bin/
+*.exe
+*.out
+*.test
+
+# Logs & temp files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

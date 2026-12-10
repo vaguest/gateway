@@ -1,0 +1,10 @@
+[
+  {
+    "id": "acct-1",
+    "email": "you@example.com",
+    "project": "",
+    "refresh_token": "1//0XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    "tier": "free",
+    "limits": { "rpm": 20, "concurrent": 3, "daily_tokens": 1000000 }
+  }
+]

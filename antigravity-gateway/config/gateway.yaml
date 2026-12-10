@@ -1,0 +1,132 @@
+# 单机版网关配置
+server:
+  addr: "0.0.0.0:8788"
+  api_keys: []            # 为空表示下游不校验；生产建议填至少一个
+  read_header_timeout: 10s
+
+upstream:
+  endpoints:
+    - "https://daily-cloudcode-pa.googleapis.com"
+    - "https://cloudcode-pa.googleapis.com"
+  connect_timeout: 10s
+  first_byte_timeout: 60s
+  idle_timeout: 120s
+  total_timeout: 600s
+  # 拟真头：抓包核对后按真客户端回填
+  # 以下三项为 2026-12-09 MITM 抓包实测值（官方 CLI 1.5.27）
+  user_agent: "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+  api_client: ""          # CLI 不发
+  client_metadata: ""     # CLI 不发，改用 body.metadata.ideType
+
+limits:
+  max_attempts: 3
+  retry_deadline_ratio: 0.5
+  queue_max_wait: 2s
+  max_global_inflight: 64
+
+passthrough:
+  default_level: L2      # 同协议直通：内容零改动
+  allow_l2: true
+
+pacing:
+  min_interval: 250ms
+  jitter_max: 800ms
+  rpm_cap_ratio: 0.4
+  daily_reserve_ratio: 0.2
+
+models:
+  defaults:
+    max_output_tokens: 65536
+  # 上游真实可用模型（2026-12-10 fetchAvailableModels 实测，g1-pro-tier，已过滤 tab_* / worker 内部模型）
+  entries:
+    # ---- Claude 5.5 系列 ----
+    - alias: ["claude-sonnet-5-5-medium", "claude-sonnet-5-5", "claude-sonnet-4-6", "claude-sonnet-4-5", "claude-3-5-sonnet-latest", "claude-3-7-sonnet-latest"]
+      upstream: "claude-sonnet-5-5-medium"
+    - alias: ["claude-sonnet-5-5-low", "claude-haiku-4-5", "claude-3-5-haiku-latest"]
+      upstream: "claude-sonnet-5-5-low"
+    - alias: ["claude-sonnet-5-5-high"]
+      upstream: "claude-sonnet-5-5-high"
+    - alias: ["claude-opus-5-5-high", "claude-opus-5-5", "claude-opus-4-6", "claude-opus-4-5"]
+      upstream: "claude-opus-5-5-high"
+    - alias: ["claude-opus-5-5-medium"]
+      upstream: "claude-opus-5-5-medium"
+    - alias: ["claude-opus-5-5-low"]
+      upstream: "claude-opus-5-5-low"
+
+    # ---- Gemini 4 旗舰系列（Neon / Hydrogen / Carbon）----
+    - alias: ["gemini-4-neon-medium", "gemini-4-neon", "gemini-4-pro", "gpt-4o", "gpt-4.1", "gpt-5", "gpt-5.4", "gpt-5.5"]
+      upstream: "gemini-4-neon-medium"
+    - alias: ["gemini-4-neon-low"]
+      upstream: "gemini-4-neon-low"
+    - alias: ["gemini-4-neon-high", "o3", "o3-mini"]
+      upstream: "gemini-4-neon-high"
+    - alias: ["gemini-4-neon-xhigh"]
+      upstream: "gemini-4-neon-xhigh"
+    - alias: ["gemini-4-hydrogen-medium", "gemini-4-hydrogen"]
+      upstream: "gemini-4-hydrogen-medium"
+    - alias: ["gemini-4-hydrogen-low"]
+      upstream: "gemini-4-hydrogen-low"
+    - alias: ["gemini-4-hydrogen-high"]
+      upstream: "gemini-4-hydrogen-high"
+    - alias: ["gemini-4-hydrogen-xhigh"]
+      upstream: "gemini-4-hydrogen-xhigh"
+    - alias: ["gemini-4-hydrogen-sonar"]
+      upstream: "gemini-4-hydrogen-sonar"
+    - alias: ["gemini-4-hydrogen-tiered-high"]
+      upstream: "gemini-4-hydrogen-tiered-high"
+    - alias: ["gemini-4-hydrogen-tiered-xhigh"]
+      upstream: "gemini-4-hydrogen-tiered-xhigh"
+    - alias: ["gemini-4-carbon-medium", "gemini-4-carbon"]
+      upstream: "gemini-4-carbon-medium"
+    - alias: ["gemini-4-carbon-low"]
+      upstream: "gemini-4-carbon-low"
+    - alias: ["gemini-4-carbon-high"]
+      upstream: "gemini-4-carbon-high"
+
+    # ---- Gemini 3 / 2.5 Flash 与轻量系列 ----
+    - alias: ["gemini-3.8-flash-tiered", "gemini-3.8", "gpt-4o-mini", "gpt-4.1-mini"]
+      upstream: "gemini-3.8-flash-tiered"
+    - alias: ["gemini-3-flash", "gemini-flash"]
+      upstream: "gemini-3-flash"
+    - alias: ["gemini-3.5-flash-lite"]
+      upstream: "gemini-3.5-flash-lite"
+    - alias: ["gemini-3.1-flash-lite"]
+      upstream: "gemini-3.1-flash-lite"
+    - alias: ["gemini-2.5-flash"]
+      upstream: "gemini-2.5-flash"
+    - alias: ["gemini-2.5-flash-lite", "gemini-flash-lite"]
+      upstream: "gemini-2.5-flash-lite"
+    - alias: ["gemini-2.5-flash-thinking"]
+      upstream: "gemini-2.5-flash-thinking"
+
+    # ---- 图像与编排系列 ----
+    - alias: ["gemini-3.1-flash-image", "gemini-image"]
+      upstream: "gemini-3.1-flash-image"
+    - alias: ["gemini-nano-banana-3", "nano-banana-3"]
+      upstream: "gemini-nano-banana-3"
+    - alias: ["gemini-pro-orchestrator"]
+      upstream: "gemini-pro-orchestrator"
+    - alias: ["gemini-pro-orchestrator-argon"]
+      upstream: "gemini-pro-orchestrator-argon"
+    - alias: ["gemini-pro-orchestrator-neon"]
+      upstream: "gemini-pro-orchestrator-neon"
+
+  # 正则兜底：兼容带日期快照后缀的主流客户端模型名；未命中仍严格返回 404
+  pattern_rules:
+    - regex: '^claude-(?:3-5-|3-7-|4-|4-5-|4-6-|5-5-)?sonnet.*-\d{8}$'
+      upstream: "claude-sonnet-5-5-medium"
+    - regex: '^claude-(?:4-|4-5-|4-6-|5-5-)?opus.*-\d{8}$'
+      upstream: "claude-opus-5-5-high"
+    - regex: '^claude-(?:3-5-|4-|4-5-)?haiku.*-\d{8}$'
+      upstream: "claude-sonnet-5-5-low"
+    - regex: '^gpt-4(?:o|\.1)-\d{4}-\d{2}-\d{2}$'
+      upstream: "gemini-4-neon-medium"
+
+prompt_sanitizer:
+  enabled: true
+  normalize_identity: true
+  sanitize_tools_description: true
+  rewrite_rules: []
+
+observability:
+  log_prompt_content: false

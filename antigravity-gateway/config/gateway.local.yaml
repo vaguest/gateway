@@ -1,0 +1,18 @@
+server:
+  addr: "127.0.0.1:8788"
+upstream:
+  endpoints: ["http://127.0.0.1:18099"]
+  connect_timeout: 5s
+  first_byte_timeout: 10s
+  idle_timeout: 4s
+  total_timeout: 60s
+limits:
+  max_attempts: 3
+  max_global_inflight: 16
+passthrough:
+  default_level: L2
+  allow_l2: true
+models:
+  entries:
+    - alias: ["gemini-3-pro", "gpt-4o", "claude-sonnet-4-5", "gemini-3-pro-preview"]
+      upstream: "gemini-3-pro-preview"
